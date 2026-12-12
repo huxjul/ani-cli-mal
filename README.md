@@ -6,6 +6,8 @@ Keeps your [MyAnimeList](https://myanimelist.net) list in sync while you watch w
 - Your MAL entry is set to **Watching** with that episode count.
 - After the **last episode of a season**, the entry is set to **Completed** and ani-cli asks you for a **rating (1–10)**, which you can skip.
 - Progress is never lowered, so rewatching an old episode won't undo anything on MAL.
+- Search results show your MAL status after the title, e.g. `Bakemonogatari (Watching)`.
+- The episode list marks what you've watched on MAL and what comes next, e.g. `8 (Watched)`, `9 (Next)`.
 
 ## Requirements
 
@@ -82,6 +84,20 @@ Use ani-cli exactly as before. The plugin syncs at these moments:
 
 The confirmation message (`MAL: <title> -> episode 3/12 (watching)`) appears only briefly, because ani-cli clears the screen right after.
 
+Once you're logged in, the menus also show your MAL list:
+
+```
+Select anime:                        Select episode:
+1 Bakemonogatari (Watching)          7 (Watched)
+2 Nisemonogatari (Plan to Watch)     8 (Watched)
+3 Owarimonogatari                    9 (Next)
+                                     10
+```
+
+The labels are only shown in the menu. ani-cli still gets the plain title and episode number, and range selection works as before.
+
+Possible labels are `Watching`, `Completed`, `On Hold`, `Dropped` and `Plan to Watch`. Shows that aren't on your list get no label. The episode labels come straight from MAL, so they also reflect progress you set on the website.
+
 ## After updating ani-cli
 
 An ani-cli update replaces the `ani-cli` script and removes the hooks. Your login and the plugin files stay. Run the installer again:
@@ -110,4 +126,6 @@ If it prints `patch failed`, the new ani-cli version changed too much. Your `ani
 - **Only mpv is supported.**
 - **The 75% counts how far you got, not how long you watched.** Skipping ahead past 75% also counts.
 - **Episode numbers above the MAL total are capped.** If the streaming site numbers a later season continuously (13–24) but MAL lists 12 episodes, the episode is treated as episode 12, which completes the season.
+- **Search labels only cover the first 1000 entries of your MAL list.**
+- **The menus wait for MAL.** Each search and each episode list adds one request to MAL, usually well under a second.
 - **No spaces in the state folder path.** The ani-cli state folder (`ANI_CLI_HIST_DIR`) must not contain spaces.

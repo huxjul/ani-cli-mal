@@ -85,6 +85,36 @@ mal_sync() {
     done
 }
 
+# the list labels only show once logged in; mal_auth talks on stderr since these run inside $(...)
+mal_ready() { [ -s "$mal_token_file" ] && mal_auth >&2; }
+
+# replaces nth for "Select anime": stdin is (number \t anime_id \t title), the MAL status is shown after each title
+# shortcut: reads the first 1000 list entries only, page through "next" if your list is bigger
+mal_pick_anime() {
+    _map="$(mal_ready && mal_api "https://api.myanimelist.net/v2/users/@me/animelist?fields=list_status&limit=1000&nsfw=true" |
+        sed 's/{"node":{"id":/\n/g' | sed -nE 's/^([0-9]+),.*"list_status":\{"status":"([a-z_]+)".*/\1 \2/p' |
+        sed 's/ watching$/ Watching/; s/ completed$/ Completed/; s/ on_hold$/ On Hold/; s/ dropped$/ Dropped/; s/ plan_to_watch$/ Plan to Watch/')"
+    MAL_MAP="$_map" awk -F '\t' 'BEGIN { OFS = FS; n = split(ENVIRON["MAL_MAP"], l, "\n")
+            for (i = 1; i <= n; i++) { k = l[i]; sub(/ .*/, "", k); s[k] = substr(l[i], length(k) + 2) } }
+        { id = $2; sub(/.*:/, "", id); if (id in s) $3 = $3 " (" s[id] ")"; print }' |
+        nth "$@" | sed -E 's/ \((Watching|Completed|On Hold|Dropped|Plan to Watch)\)$//'
+}
+
+# replaces nth for "Select episode": marks the episodes watched on MAL and the next one, returns plain numbers
+mal_pick_episode() {
+    _eps="$(cat)"
+    _watched="$(mal_ready && mal_api "https://api.myanimelist.net/v2/anime/${anime_id##*:}?fields=my_list_status" |
+        sed -nE 's/.*"num_episodes_watched":([0-9]+).*/\1/p')"
+    # not on the list, no login or a single episode: ani-cli's own menu
+    if [ -z "$_watched" ] || [ "$(printf "%s\n" "$_eps" | wc -l)" -eq 1 ]; then
+        printf "%s" "$_eps" | nth "$@"
+        return
+    fi
+    # several picked lines become a range in ani-cli's play(), like nth's own multi select
+    printf "%s\n" "$_eps" | awk -v w="$_watched" 'w > 0 && $1 <= w { $0 = $0 " (Watched)" } $1 == w + 1 { $0 = $0 " (Next)" } 1' |
+        menu "$1" "$2" "$menu_extra_flags" | cut -d ' ' -f 1
+}
+
 # shortcut: printed flags are word-split by ani-cli like $skip_flag, so a hist dir with spaces breaks this
 mal_mpv_flags() {
     [ -n "$mal_id" ] || return 0
